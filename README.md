@@ -5,15 +5,33 @@ Keep published files unchanged. For a rule change, publish a new file with a new
 
 ## Use skill-collection
 
-1. Review [skill-collection 1.0.0](bundles/skill-collection/1.0.0.json) at a specific commit.
+[Spaces](https://github.com/itzcull/spaces/blob/main/docs/declaration.md#folders) checks the repository layout and skill directory names.
+The [Agent Skills specification](https://agentskills.io/specification) permits any additional files or directories inside a skill.
+Starting with 2.0.0, [validate-skills.py](validate-skills.py) checks each required `SKILL.md` instead of restricting those files.
+It uses [skills-ref](https://github.com/agentskills/agentskills/tree/83021e2be457a9b6679148719c1f6074f0ad975e/skills-ref) for naming and field rules.
+
+1. Review [skill-collection 2.0.0](bundles/skill-collection/2.0.0.json) at a specific commit.
    Save its exact bytes as `.spaces/types/registry.json` in the skill repository.
 2. In `spaces.json`, import `skill-collection` under the alias `registry`.
-   Set `url` to the raw file at that commit. Set `release` to `1.0.0`.
+   Set `url` to the raw file at that commit. Set `release` to `2.0.0`.
    Set `sha256` to the reviewed file's SHA-256 digest.
 3. In the root folder type, require `"skills": "registry-skill-collection"`.
    Keep repository-specific rules and exclusions in `spaces.json`.
-4. Run `spaces config validate` and `spaces check --recursive`. Commit both files.
+4. Run both checks below. Commit the declaration and bundle together.
 
 Spaces [checks the local bytes without fetching the URL](https://github.com/itzcull/spaces/blob/main/adrs/ADR-0004-type-registry.md#resolution-and-trust).
 The [reusable GitHub Actions workflow](.github/workflows/skill-collection.yml) also checks the copy against the registry digest.
 Pin the workflow to the same commit as the bundle. For an upgrade, review the new rules and update both pins together.
+
+## Check a collection locally
+
+Use Python 3.11 or later. From the registry checkout at the pinned commit:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+registry="$PWD"
+cd /path/to/skill-repository
+spaces check
+"$registry/.venv/bin/python" -I "$registry/validate-skills.py"
+```

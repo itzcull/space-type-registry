@@ -12,13 +12,27 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          path: collection
       - name: Verify the published bundle independently of spaces.json
-        run: echo '839bb0ac671f99a6967eb073c4b048e1c6d34306d9c08cbada0eaec3f47e02b3  .spaces/types/registry.json' | shasum -a 256 -c -
+        run: echo '0e7f5e0128817646a1b0fe2c1701cc982a8dcef8f356e98064cb82108527c79c  collection/.spaces/types/registry.json' | shasum -a 256 -c -
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+          path: registry
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: '1.26.x'
           cache: false
       - name: Check the repository layout
+        working-directory: collection
         run: |
           go install github.com/itzcull/spaces@v1.0.0-rc.1.0.20261217134924-7297c87297ea
-          spaces check --recursive
+          spaces check
+      - name: Validate Agent Skills
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install -r registry/requirements.txt
+          cd collection
+          ../.venv/bin/python -I ../registry/validate-skills.py
