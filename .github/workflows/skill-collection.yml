@@ -24,7 +24,8 @@ jobs:
         working-directory: collection
         env:
           REGISTRY_REVISION: ${{ job.workflow_sha }}
-        run: python3 -I ../registry/validate-policy.py "$REGISTRY_REVISION"
+          REGISTRY_REPOSITORY: ${{ job.workflow_repository }}
+        run: python3 -I ../registry/validate-policy.py "$REGISTRY_REVISION" "$REGISTRY_REPOSITORY"
       - name: Validate Agent Skills
         run: |
           (cd registry && sh install-validator.sh)
