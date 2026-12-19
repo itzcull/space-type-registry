@@ -33,7 +33,6 @@ jobs:
           spaces check
       - name: Validate Agent Skills
         run: |
-          python3 -m venv .venv
-          .venv/bin/python -m pip install -r registry/requirements.txt
+          (cd registry && sh install-validator.sh)
           cd collection
-          ../.venv/bin/python -I ../registry/validate-skills.py
+          ../registry/.venv/bin/python -I ../registry/validate-skills.py

@@ -25,11 +25,11 @@ Pin the workflow to the same commit as the bundle. For an upgrade, review the ne
 
 ## Check a collection locally
 
-Use Python 3.11 or later. From the registry checkout at the pinned commit:
+Use Python 3.11 or later and a fresh virtual environment. The installer verifies the hashes of the build and runtime dependencies.
+From the registry checkout at the pinned commit:
 
 ```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
+sh install-validator.sh
 registry="$PWD"
 cd /path/to/skill-repository
 python3 -I "$registry/validate-policy.py" "$(git -C "$registry" rev-parse HEAD)"
