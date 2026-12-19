@@ -8,6 +8,7 @@ from pathlib import Path
 
 REGISTRY = Path(__file__).resolve().parent
 REVISION = "a" * 40
+PUBLISHER = "example/registry"
 
 
 class CollectionPolicy(unittest.TestCase):
@@ -23,7 +24,7 @@ class CollectionPolicy(unittest.TestCase):
         self.local.parent.mkdir(parents=True)
         self.local.write_bytes(data)
         self.pin = {
-            "url": f"https://raw.githubusercontent.com/itzcull/space-type-registry/{REVISION}/{bundle}",
+            "url": f"https://raw.githubusercontent.com/{PUBLISHER}/{REVISION}/{bundle}",
             "release": "2.0.0",
             "sha256": hashlib.sha256(data).hexdigest(),
             "types": ["skill-collection"],
@@ -37,15 +38,12 @@ class CollectionPolicy(unittest.TestCase):
             "exclude": ["docs", "skills/.gitkeep"],
         }
 
-    def run_check(self, script, *args):
-        return subprocess.run(
-            [sys.executable, "-I", REGISTRY / script, *args],
-            cwd=self.root, capture_output=True, text=True,
-        )
-
     def policy(self):
         (self.root / "spaces.json").write_text(json.dumps(self.config))
-        return self.run_check("validate-policy.py", REVISION)
+        return subprocess.run(
+            [sys.executable, "-I", REGISTRY / "validate-policy.py", REVISION, PUBLISHER],
+            cwd=self.root, capture_output=True, text=True,
+        )
 
     def test_allows_repository_specific_exclusions(self):
         result = self.policy()
@@ -78,26 +76,48 @@ class CollectionPolicy(unittest.TestCase):
         self.skills.symlink_to(self.root)
         self.assertIn("real skills directory", self.policy().stderr)
 
-    def test_accepts_a_skill_with_additional_files(self):
+    def test_rejects_a_different_type_from_the_same_bundle(self):
+        self.pin["types"] = ["skill"]
+        self.assertIn("imports.registry", self.policy().stderr)
+
+    def test_rejects_a_different_publisher(self):
+        self.pin["url"] = self.pin["url"].replace(PUBLISHER, "other/registry")
+        self.assertIn("imports.registry", self.policy().stderr)
+
+    def test_allows_plain_instructions_and_arbitrary_support_files(self):
         directory = self.skills / "sample"
         directory.mkdir()
         (directory / "LICENSE").touch()
-        (directory / "SKILL.md").write_text("---\nname: sample\ndescription: Example\n---\nDo this.")
-        result = self.run_check("validate-skills.py")
+        (directory / "more").mkdir()
+        (directory / "more" / "file.xyz").touch()
+        (directory / "SKILL.md").write_text("Just text.")
+        result = self.policy()
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_rejects_oversized_instructions_before_parsing(self):
+    def test_requires_a_regular_file_with_the_exact_name(self):
+        directory = self.skills / "sample"
+        directory.mkdir()
+        self.assertIn("SKILL.md", self.policy().stderr)
+        (directory / "skill.md").touch()
+        self.assertIn("SKILL.md", self.policy().stderr)
+        (directory / "skill.md").unlink()
+        (directory / "SKILL.md").symlink_to(self.local)
+        self.assertIn("SKILL.md", self.policy().stderr)
+
+    def test_rejects_a_linked_skill(self):
+        (self.root / "SKILL.md").touch()
+        (self.skills / "sample").symlink_to(self.root)
+        self.assertNotEqual(self.policy().returncode, 0)
+
+    def test_rejects_a_skill_that_starts_a_nested_space(self):
+        directory = self.skills / "sample"
+        directory.mkdir()
+        (directory / "SKILL.md").touch()
+        (directory / "spaces.json").write_text("{}")
+        self.assertIn("nested space", self.policy().stderr)
+
+    def test_rejects_oversized_instructions(self):
         directory = self.skills / "sample"
         directory.mkdir()
         (directory / "SKILL.md").write_bytes(b"x" * (256 * 1024 + 1))
-        result = self.run_check("validate-skills.py")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("SKILL.md size limit", result.stderr)
-
-    def test_frontmatter_budget_counts_utf8_bytes(self):
-        directory = self.skills / "sample"
-        directory.mkdir()
-        (directory / "SKILL.md").write_text("---\n# " + "é" * 9000 + "\n---\nDo this.")
-        result = self.run_check("validate-skills.py")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("Frontmatter exceeds", result.stderr)
+        self.assertIn("size limit", self.policy().stderr)

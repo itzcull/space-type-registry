@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "name": "spaces-type-registry",
+  "root": "registry",
+  "types": {
+    "registry": {
+      "kind": "folder",
+      "requires": {
+        ".github": "github",
+        "README.md": "markdown",
+        "bundles": "bundles",
+        "test_registry.py": "python",
+        "validate-policy.py": "python",
+        "validate-skills.py": "python",
+        "install-validator.sh": "script",
+        "requirements.txt": "text",
+        "build-requirements.txt": "text"
+      }
+    },
+    "github": {"kind": "folder", "requires": {"workflows": "workflows"}},
+    "workflows": {
+      "kind": "folder",
+      "requires": {
+        "verify-registry.yml": "workflow",
+        "skill-collection.yml": "workflow"
+      }
+    },
+    "bundles": {
+      "kind": "folder",
+      "requires": {"skill-collection": "collection"},
+      "accepts": ["collection"]
+    },
+    "collection": {
+      "kind": "folder",
+      "namingRule": "[a-z][a-z0-9]*(-[a-z0-9]+)*",
+      "accepts": ["release"]
+    },
+    "release": {
+      "kind": "file",
+      "namingRule": "[0-9]+[.][0-9]+[.][0-9]+",
+      "extensions": ["json"]
+    },
+    "markdown": {"kind": "file", "extensions": ["md"]},
+    "python": {"kind": "file", "extensions": ["py"]},
+    "script": {"kind": "file", "extensions": ["sh"]},
+    "text": {"kind": "file", "extensions": ["txt"]},
+    "workflow": {"kind": "file", "extensions": ["yml"]}
+  },
+  "exclude": [".github/CODEOWNERS", ".venv", ".worktrees", "__pycache__"]
+}

@@ -26,7 +26,14 @@ jobs:
             echo "::error::Published bundles are immutable. Add a new version instead."
             exit 1
           fi
-      - name: Test validation
+      - uses: itzcull/spaces@8ff936995ad603372f5719dcd2eb6b730ec608df
+      - name: Check paths that Spaces skips
         run: |
-          sh install-validator.sh
-          .venv/bin/python -B -m unittest -v
+          test -f .github/CODEOWNERS
+          skipped=$(find bundles .github \( -type l -o -name spaces.json -o -name .spaces \) -print -quit)
+          if test -n "$skipped"; then
+            echo "::error::Bundles and .github must not contain links or nested spaces."
+            exit 1
+          fi
+      - name: Test collection policy
+        run: python3 -B -m unittest -v
