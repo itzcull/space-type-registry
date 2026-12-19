@@ -77,3 +77,27 @@ class CollectionPolicy(unittest.TestCase):
         self.skills.rmdir()
         self.skills.symlink_to(self.root)
         self.assertIn("real skills directory", self.policy().stderr)
+
+    def test_accepts_a_skill_with_additional_files(self):
+        directory = self.skills / "sample"
+        directory.mkdir()
+        (directory / "LICENSE").touch()
+        (directory / "SKILL.md").write_text("---\nname: sample\ndescription: Example\n---\nDo this.")
+        result = self.run_check("validate-skills.py")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_rejects_oversized_instructions_before_parsing(self):
+        directory = self.skills / "sample"
+        directory.mkdir()
+        (directory / "SKILL.md").write_bytes(b"x" * (256 * 1024 + 1))
+        result = self.run_check("validate-skills.py")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("SKILL.md size limit", result.stderr)
+
+    def test_frontmatter_budget_counts_utf8_bytes(self):
+        directory = self.skills / "sample"
+        directory.mkdir()
+        (directory / "SKILL.md").write_text("---\n# " + "é" * 9000 + "\n---\nDo this.")
+        result = self.run_check("validate-skills.py")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Frontmatter exceeds", result.stderr)

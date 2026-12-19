@@ -26,6 +26,12 @@ Pin the workflow to the same commit as the bundle. For an upgrade, review the ne
 Require the caller's `layout / check` status before merge. Protect changes to the caller, `spaces.json`, the local bundle and `CODEOWNERS` with [code owner review](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners).
 A passing check confirms the format. Review skill instructions and scripts separately before use.
 
+## Validation limits
+
+The collection job has a 10-minute timeout. The registry limits `spaces.json` to 1 MiB and `skills/` to 1,024 direct entries.
+Each `SKILL.md` can contain up to 256 KiB, including up to 16 KiB of YAML frontmatter. Together these files can contain up to 16 MiB.
+These are registry limits, not Agent Skills requirements.
+
 ## Check a collection locally
 
 Use Python 3.11 or later and a fresh virtual environment. The installer verifies the hashes of the build and runtime dependencies.

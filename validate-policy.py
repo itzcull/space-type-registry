@@ -30,6 +30,8 @@ def check_policy(revision: str) -> None:
     declaration = Path("spaces.json")
     if declaration.is_symlink() or not declaration.is_file():
         sys.exit("Expected a regular spaces.json")
+    if declaration.stat().st_size > 1024 * 1024:
+        sys.exit("spaces.json exceeds 1 MiB")
     try:
         config = json.loads(declaration.read_text(encoding="utf-8"))
     except (ValueError, OSError) as error:

@@ -8,6 +8,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -21,7 +22,14 @@ jobs:
           path: registry
       - name: Verify the bundle and its use in spaces.json
         working-directory: collection
-        run: python3 -I ../registry/validate-policy.py "${{ job.workflow_sha }}"
+        env:
+          REGISTRY_REVISION: ${{ job.workflow_sha }}
+        run: python3 -I ../registry/validate-policy.py "$REGISTRY_REVISION"
+      - name: Validate Agent Skills
+        run: |
+          (cd registry && sh install-validator.sh)
+          cd collection
+          ../registry/.venv/bin/python -I ../registry/validate-skills.py
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: '1.26.x'
@@ -31,8 +39,3 @@ jobs:
         run: |
           go install github.com/itzcull/spaces@v1.0.0-rc.1.0.20261217134924-7297c87297ea
           spaces check
-      - name: Validate Agent Skills
-        run: |
-          (cd registry && sh install-validator.sh)
-          cd collection
-          ../registry/.venv/bin/python -I ../registry/validate-skills.py
