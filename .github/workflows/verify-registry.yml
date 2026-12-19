@@ -1,0 +1,32 @@
+name: Registry
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify registry
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Reject changes to published bundles
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if ! git diff --quiet --no-renames --diff-filter=a "$BASE" "$GITHUB_SHA" -- bundles/; then
+            echo "::error::Published bundles are immutable. Add a new version instead."
+            exit 1
+          fi
+      - name: Test validation
+        run: |
+          sh install-validator.sh
+          .venv/bin/python -B -m unittest -v

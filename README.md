@@ -1,7 +1,8 @@
 # Space type registry
 
 This repository publishes versioned [Spaces type bundles](https://github.com/itzcull/spaces/blob/main/docs/declaration.md#import-types).
-Keep published files unchanged. For a rule change, publish a new file with a new release number.
+For a rule change, publish a new file with a new release number.
+[Verify registry](.github/workflows/verify-registry.yml) rejects changes to existing bundles, including deletions and renames.
 
 ## Use skill-collection
 
@@ -22,6 +23,8 @@ It uses [skills-ref](https://github.com/agentskills/agentskills/tree/83021e2be45
 Spaces [checks the local bytes without fetching the URL](https://github.com/itzcull/spaces/blob/main/adrs/ADR-0004-type-registry.md#resolution-and-trust).
 The [reusable GitHub Actions workflow](.github/workflows/skill-collection.yml) checks the copy, import, digest and root binding against its own checkout. Do not exclude paths under `skills/` except the optional `skills/.gitkeep` file.
 Pin the workflow to the same commit as the bundle. For an upgrade, review the new rules and update both pins together.
+Require the caller's `layout / check` status before merge. Protect changes to the caller, `spaces.json`, the local bundle and `CODEOWNERS` with [code owner review](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners).
+A passing check confirms the format. Review skill instructions and scripts separately before use.
 
 ## Check a collection locally
 
