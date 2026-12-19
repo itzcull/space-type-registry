@@ -17,10 +17,10 @@ It uses [skills-ref](https://github.com/agentskills/agentskills/tree/83021e2be45
    Set `sha256` to the reviewed file's SHA-256 digest.
 3. In the root folder type, require `"skills": "registry-skill-collection"`.
    Keep repository-specific rules and exclusions in `spaces.json`.
-4. Run both checks below. Commit the declaration and bundle together.
+4. Run the checks below. Commit the declaration and bundle together.
 
 Spaces [checks the local bytes without fetching the URL](https://github.com/itzcull/spaces/blob/main/adrs/ADR-0004-type-registry.md#resolution-and-trust).
-The [reusable GitHub Actions workflow](.github/workflows/skill-collection.yml) also checks the copy against the registry digest.
+The [reusable GitHub Actions workflow](.github/workflows/skill-collection.yml) checks the copy, import, digest and root binding against its own checkout. Do not exclude paths under `skills/` except the optional `skills/.gitkeep` file.
 Pin the workflow to the same commit as the bundle. For an upgrade, review the new rules and update both pins together.
 
 ## Check a collection locally
@@ -32,6 +32,7 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 registry="$PWD"
 cd /path/to/skill-repository
+python3 -I "$registry/validate-policy.py" "$(git -C "$registry" rev-parse HEAD)"
 spaces check
 "$registry/.venv/bin/python" -I "$registry/validate-skills.py"
 ```
